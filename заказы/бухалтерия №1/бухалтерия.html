@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Домашняя бухгалтерия</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+    --bg:#ffffff;
+    --card:#f5f5f5;
+    --text:#222;
+    --accent:#4caf50;
+}
+
+.dark{
+    --bg:#1e1e1e;
+    --card:#2b2b2b;
+    --text:#ffffff;
+    --accent:#81c784;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    margin:20px;
+    transition:.3s;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+.card{
+    background:var(--card);
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+input,select,button{
+    padding:10px;
+    margin:5px;
+}
+
+button{
+    cursor:pointer;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:left;
+}
+
+.summary{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+}
+
+.summary div{
+    flex:1;
+    min-width:200px;
+    background:var(--card);
+    padding:15px;
+    border-radius:10px;
+}
+
+.theme-btn{
+    float:right;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>
+Домашняя бухгалтерия
+<button class="theme-btn" onclick="toggleTheme()">
+🌙 Тема
+</button>
+</h1>
+
+<div class="card">
+<h3>Добавить операцию</h3>
+
+<select id="type">
+<option value="income">Доход</option>
+<option value="expense">Расход</option>
+</select>
+
+<input type="number" id="amount" placeholder="Сумма">
+
+<input type="date" id="date">
+
+<input type="text" id="category" placeholder="Категория">
+
+<input type="text" id="tags" placeholder="Теги через запятую">
+
+<button onclick="addTransaction()">Добавить</button>
+</div>
+
+<div class="card">
+<h3>Импорт CSV</h3>
+<input type="file" id="csvFile" accept=".csv">
+<button onclick="importCSV()">Импортировать</button>
+</div>
+
+<div class="summary">
+<div>
+<h3>Доходы</h3>
+<p id="incomeTotal">0 ₽</p>
+</div>
+
+<div>
+<h3>Расходы</h3>
+<p id="expenseTotal">0 ₽</p>
+</div>
+
+<div>
+<h3>Баланс</h3>
+<p id="balance">0 ₽</p>
+</div>
+</div>
+
+<div class="card">
+<h3>Операции</h3>
+
+<table>
+<thead>
+<tr>
+<th>Дата</th>
+<th>Тип</th>
+<th>Категория</th>
+<th>Сумма</th>
+<th>Теги</th>
+<th></th>
+</tr>
+</thead>
+
+<tbody id="transactionsTable"></tbody>
+
+</table>
+</div>
+
+<div class="card">
+<h3>Расходы по категориям</h3>
+<canvas id="expenseChart"></canvas>
+</div>
+
+</div>
+
+<script>
+
+let transactions =
+JSON.parse(localStorage.getItem("transactions")) || [];
+
+let chart;
+
+function saveData(){
+    localStorage.setItem(
+        "transactions",
+        JSON.stringify(transactions)
+    );
+}
+
+function addTransaction(){
+
+    const type =
+    document.getElementById("type").value;
+
+    const amount =
+    parseFloat(
+    document.getElementById("amount").value);
+
+    const date =
+    document.getElementById("date").value;
+
+    const category =
+    document.getElementById("category").value;
+
+    const tags =
+    document.getElementById("tags")
+    .value
+    .split(",")
+    .map(t=>t.trim())
+    .filter(Boolean);
+
+    if(!amount || !date || !category){
+        alert("Заполните поля");
+        return;
+    }
+
+    transactions.push({
+        id:Date.now(),
+        type,
+        amount,
+        date,
+        category,
+        tags
+    });
+
+    saveData();
+    render();
+}
+
+function deleteTransaction(id){
+
+    transactions =
+    transactions.filter(t=>t.id!==id);
+
+    saveData();
+    render();
+}
+
+function render(){
+
+    const table =
+    document.getElementById(
+        "transactionsTable");
+
+    table.innerHTML="";
+
+    let income=0;
+    let expense=0;
+
+    transactions.forEach(t=>{
+
+        if(t.type==="income")
+            income+=t.amount;
+        else
+            expense+=t.amount;
+
+        table.innerHTML += `
+        <tr>
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>${t.category}</td>
+            <td>${t.amount}</td>
+            <td>${t.tags.join(", ")}</td>
+            <td>
+                <button onclick="deleteTransaction(${t.id})">
+                Удалить
+                </button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById(
+    "incomeTotal").innerText =
+    income.toLocaleString()+" ₽";
+
+    document.getElementById(
+    "expenseTotal").innerText =
+    expense.toLocaleString()+" ₽";
+
+    document.getElementById(
+    "balance").innerText =
+    (income-expense).toLocaleString()+" ₽";
+
+    updateChart();
+}
+
+function updateChart(){
+
+    const categories={};
+
+    transactions
+    .filter(t=>t.type==="expense")
+    .forEach(t=>{
+
+        categories[t.category] =
+        (categories[t.category] || 0)
+        + t.amount;
+    });
+
+    const labels =
+    Object.keys(categories);
+
+    const data =
+    Object.values(categories);
+
+    if(chart){
+        chart.destroy();
+    }
+
+    chart = new Chart(
+        document.getElementById("expenseChart"),
+        {
+            type:"pie",
+            data:{
+                labels,
+                datasets:[{
+                    data
+                }]
+            }
+        }
+    );
+}
+
+function toggleTheme(){
+
+    document.body.classList.toggle("dark");
+
+    localStorage.setItem(
+        "theme",
+        document.body.classList.contains("dark")
+    );
+}
+
+function loadTheme(){
+
+    if(localStorage.getItem("theme")==="true"){
+        document.body.classList.add("dark");
+    }
+}
+
+function importCSV(){
+
+    const file =
+    document.getElementById("csvFile")
+    .files[0];
+
+    if(!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+
+        const rows =
+        e.target.result.split("\n");
+
+        rows.forEach(row=>{
+
+            const cols =
+            row.split(",");
+
+            if(cols.length >= 5){
+
+                transactions.push({
+                    id:Date.now()+Math.random(),
+                    date:cols[0],
+                    type:cols[1],
+                    category:cols[2],
+                    amount:Number(cols[3]),
+                    tags:cols[4].split(";")
+                });
+            }
+        });
+
+        saveData();
+        render();
+    };
+
+    reader.readAsText(file);
+}
+
+loadTheme();
+render();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дневник</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --panel: rgba(255, 255, 255, 0.78);
+      --panel-solid: #ffffff;
+      --text: #1f2430;
+      --muted: #667085;
+      --border: rgba(31, 36, 48, 0.12);
+      --accent: #6d5efc;
+      --accent-2: #18b6a4;
+      --danger: #e5484d;
+      --shadow: 0 16px 40px rgba(31, 36, 48, 0.12);
+      --glow: 0 0 0 4px rgba(109, 94, 252, 0.16);
+      --radius: 22px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --panel: rgba(21, 24, 34, 0.82);
+      --panel-solid: #171b26;
+      --text: #eef1f7;
+      --muted: #9aa3b2;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #8b7dff;
+      --accent-2: #27d3bf;
+      --danger: #ff6b6f;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      --glow: 0 0 0 4px rgba(139, 125, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(109, 94, 252, 0.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(24, 182, 164, 0.10), transparent 24%),
+        var(--bg);
+      color: var(--text);
+      transition: background var(--transition), color var(--transition);
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), border-color var(--transition);
+    }
+
+    .card:hover { transform: translateY(-2px); }
+
+    .sidebar, .main {
+      min-width: 0;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(109, 94, 252, 0.12);
+      color: var(--accent);
+      font-size: 0.85rem;
+      border: 1px solid rgba(109, 94, 252, 0.18);
+    }
+
+    .controls, .editor-head, .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input, textarea, button, select {
+      font: inherit;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-solid);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 14px;
+      outline: none;
+      transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition), background var(--transition);
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      box-shadow: var(--glow);
+      border-color: rgba(109, 94, 252, 0.45);
+    }
+
+    .input::placeholder, .textarea::placeholder { color: var(--muted); }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-solid);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), border-color var(--transition), opacity var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .btn:hover { transform: translateY(-1px) scale(1.01); }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      border-color: transparent;
+    }
+    .btn.ghost {
+      background: transparent;
+    }
+    .btn.danger {
+      background: rgba(229, 72, 77, 0.08);
+      color: var(--danger);
+      border-color: rgba(229, 72, 77, 0.18);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+      max-height: calc(100vh - 290px);
+      padding-right: 4px;
+    }
+
+    .entry {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.45);
+      cursor: pointer;
+      transition: transform var(--transition), border-color var(--transition), background var(--transition), box-shadow var(--transition);
+      animation: popIn 240ms ease;
+    }
+
+    [data-theme="dark"] .entry { background: rgba(255,255,255,0.03); }
+
+    .entry:hover { transform: translateY(-1px); }
+    .entry.active {
+      border-color: rgba(109, 94, 252, 0.45);
+      box-shadow: var(--glow);
+      background: rgba(109, 94, 252, 0.08);
+    }
+
+    .entry-title {
+      font-weight: 650;
+      margin: 0 0 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .entry-meta {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .editor-panel {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .title-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .textarea {
+      min-height: 52vh;
+      resize: vertical;
+      line-height: 1.6;
+      padding: 16px;
+    }
+
+    .toolbar {
+      justify-content: space-between;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .history-panel {
+      padding: 16px 18px;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      max-height: 180px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.4);
+      font-size: 0.92rem;
+      animation: fadeUp 220ms ease;
+    }
+
+    [data-theme="dark"] .history-item { background: rgba(255,255,255,0.03); }
+
+    .history-item small { color: var(--muted); display: block; margin-top: 4px; }
+
+    .empty {
+      padding: 18px;
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align: center;
+      background: rgba(255,255,255,0.22);
+    }
+
+    .highlight {
+      background: rgba(255, 214, 102, 0.45);
+      color: inherit;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    .pulse {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(109, 94, 252, 0.0); }
+      50% { box-shadow: 0 0 0 10px rgba(109, 94, 252, 0.08); }
+    }
+
+    .theme-switch {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(127,127,127,0.08);
+      padding: 8px;
+      border-radius: 18px;
+    }
+
+    .theme-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .theme-switch button.active {
+      background: var(--panel-solid);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .kbd {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255,255,255,0.18);
+    }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .list { max-height: 280px; }
+      .textarea { min-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar card">
+      <div class="brand">
+        <div>
+          <h1>Дневник</h1>
+          <div class="badge">Автосохранение • История • Поиск</div>
+        </div>
+      </div>
+
+      <div class="theme-switch" aria-label="Переключение темы">
+        <button id="themeLight" class="active">Светлая</button>
+        <button id="themeDark">Тёмная</button>
+      </div>
+
+      <input id="search" class="input" type="search" placeholder="Поиск по записям..." />
+
+      <div class="controls">
+        <button class="btn primary" id="newEntry">＋ Новая запись</button>
+        <button class="btn ghost" id="undoBtn">↶ Undo</button>
+        <button class="btn ghost" id="redoBtn">↷ Redo</button>
+      </div>
+
+      <div class="status" id="storageStatus">Готово к работе</div>
+      <div id="entriesList" class="list"></div>
+    </aside>
+
+    <main class="main">
+      <section class="editor-panel card">
+        <div class="title-row">
+          <input id="title" class="input" type="text" placeholder="Заголовок записи" />
+          <div class="status" id="saveStatus">Изменения не внесены</div>
+        </div>
+        <textarea id="content" class="textarea" placeholder="Начните писать свою запись..."></textarea>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button class="btn primary" id="duplicateBtn">Дублировать</button>
+            <button class="btn danger" id="deleteBtn">Удалить</button>
+          </div>
+          <div class="toolbar-right">
+            <span class="kbd">Ctrl / ⌘ + S</span>
+            <span class="kbd">Ctrl / ⌘ + K</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="history-panel card">
+        <div class="history-head">
+          <strong>История действий</strong>
+          <span class="status">Последние события</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'diary_app_v1';
+    const THEME_KEY = 'diary_theme_v1';
+    const HISTORY_LIMIT = 50;
+
+    const state = {
+      entries: [],
+      currentId: null,
+      history: [],
+      redoStack: [],
+      search: '',
+      saveTimer: null,
+      dirty: false,
+      theme: 'light'
+    };
+
+    const els = {
+      themeLight: document.getElementById('themeLight'),
+      themeDark: document.getElementById('themeDark'),
+      search: document.getElementById('search'),
+      newEntry: document.getElementById('newEntry'),
+      undoBtn: document.getElementById('undoBtn'),
+      redoBtn: document.getElementById('redoBtn'),
+      storageStatus: document.getElementById('storageStatus'),
+      entriesList: document.getElementById('entriesList'),
+      title: document.getElementById('title'),
+      content: document.getElementById('content'),
+      saveStatus: document.getElementById('saveStatus'),
+      duplicateBtn: document.getElementById('duplicateBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      historyList: document.getElementById('historyList')
+    };
+
+    function uid() {
+      return crypto?.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+
+    function nowISO() {
+      return new Date().toISOString();
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function highlight(text, query) {
+      if (!query) return escapeHtml(text);
+      const safe = escapeHtml(text);
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escapedQuery})`, 'gi'), '<span class="highlight">$1</span>');
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.entries = parsed.entries || [];
+          state.currentId = parsed.currentId || null;
+          state.history = parsed.history || [];
+          state.redoStack = parsed.redoStack || [];
+        }
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        state.theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {
+        console.error(e);
+        state.entries = [];
+      }
+
+      if (!state.entries.length) {
+        const entry = createEntry('Первая запись', 'Это ваш дневник. Начните писать, и изменения будут сохраняться автоматически.');
+        state.entries.push(entry);
+        state.currentId = entry.id;
+        state.history.push({ action: 'create', entryId: entry.id, title: entry.title, ts: nowISO() });
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        entries: state.entries,
+        currentId: state.currentId,
+        history: state.history.slice(-HISTORY_LIMIT),
+        redoStack: state.redoStack
+      }));
+      localStorage.setItem(THEME_KEY, state.theme);
+      state.dirty = false;
+      els.saveStatus.textContent = 'Сохранено';
+      els.storageStatus.textContent = 'Данные сохранены локально';
+    }
+
+    function scheduleSave() {
+      state.dirty = true;
+      els.saveStatus.textContent = 'Сохранение...';
+      els.saveStatus.classList.add('pulse');
+      clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(() => {
+        save();
+        els.saveStatus.classList.remove('pulse');
+      }, 350);
+    }
+
+    function createEntry(title = 'Новая запись', content = '') {
+      const ts = nowISO();
+      return {
+        id: uid(),
+        title,
+        content,
+        createdAt: ts,
+        updatedAt: ts
+      };
+    }
+
+    function currentEntry() {
+      return state.entries.find(e => e.id === state.currentId) || null;
+    }
+
+    function selectEntry(id) {
+      state.currentId = id;
+      const entry = currentEntry();
+      if (!entry) return;
+      els.title.value = entry.title;
+      els.content.value = entry.content;
+      els.saveStatus.textContent = 'Запись открыта';
+      render();
+    }
+
+    function pushHistory(action, entry, extra = {}) {
+      state.history.push({ action, entryId: entry?.id, title: entry?.title || '', ts: nowISO(), ...extra });
+      state.history = state.history.slice(-HISTORY_LIMIT);
+      state.redoStack = [];
+    }
+
+    function addEntry() {
+      const entry = createEntry();
+      state.entries.unshift(entry);
+      state.currentId = entry.id;
+      pushHistory('create', entry);
+      render();
+      selectEntry(entry.id);
+      scheduleSave();
+    }
+
+    function updateCurrentEntry() {
+      const entry = currentEntry();
+      if (!entry) return;
+      const before = { title: entry.title, content: entry.content };
+      const nextTitle = els.title.value.trim() || 'Без названия';
+      const nextContent = els.content.value;
+
+      if (before.title === nextTitle && before.content === nextContent) return;
+
+      entry.title = nextTitle;
+      entry.content = nextContent;
+      entry.updatedAt = nowISO();
+      pushHistory('update', entry, { before, after: { title: nextTitle, content: nextContent } });
+      render();
+      scheduleSave();
+    }
+
+    function deleteCurrentEntry() {
+      const entry = currentEntry();
+      if (!entry) return;
+      if (!confirm(`Удалить запись «${entry.title}»?`)) return;
+      const index = state.entries.findIndex(e => e.id === entry.id);
+      const removed = state.entries.splice(index, 1)[0];
+      pushHistory('delete', removed, { index });
+      state.currentId = state.entries[0]?.id || null;
+      render();
+      if (state.currentId) selectEntry(state.currentId);
+      else {
+        els.title.value = '';
+        els.content.value = '';
+      }
+      scheduleSave();
+    }
+
+    function duplicateCurrentEntry() {
+      const entry = currentEntry();
+      if (!entry) return;
+      const copy = {
+        ...createEntry(`${entry.title} — копия`, entry.content),
+      };
+      state.entries.unshift(copy);
+      state.currentId = copy.id;
+      pushHistory('duplicate', copy, { sourceId: entry.id });
+      render();
+      selectEntry(copy.id);
+      scheduleSave();
+    }
+
+    function undo() {
+      const last = state.history.pop();
+      if (!last) return;
+      state.redoStack.push(last);
+
+      if (last.action === 'create') {
+        state.entries = state.entries.filter(e => e.id !== last.entryId);
+        state.currentId = state.entries[0]?.id || null;
+      }
+
+      if (last.action === 'update') {
+        const entry = state.entries.find(e => e.id === last.entryId);
+        if (entry && last.before) {
+          entry.title = last.before.title;
+          entry.content = last.before.content;
+          entry.updatedAt = nowISO();
+          state.currentId = entry.id;
+        }
+      }
+
+      if (last.action === 'delete') {
+        const restored = last.restored || null;
+        const source = last.title;
+        const newEntry = restored || {
+          id: last.entryId,
+          title: source || 'Восстановленная запись',
+          content: last.before?.content || '',
+          createdAt: nowISO(),
+          updatedAt: nowISO()
+        };
+        state.entries.splice(last.index ?? 0, 0, newEntry);
+        state.currentId = newEntry.id;
+      }
+
+      if (last.action === 'duplicate') {
+        state.entries = state.entries.filter(e => e.id !== last.entryId);
+        state.currentId = state.entries[0]?.id || null;
+      }
+
+      render();
+      if (state.currentId) selectEntry(state.currentId);
+      scheduleSave();
+    }
+
+    function redo() {
+      const action = state.redoStack.pop();
+      if (!action) return;
+
+      if (action.action === 'create') {
+        const entry = createEntry(action.title || 'Новая запись', '');
+        entry.id = action.entryId || entry.id;
+        state.entries.unshift(entry);
+        state.currentId = entry.id;
+      }
+
+      if (action.action === 'update') {
+        const entry = state.entries.find(e => e.id === action.entryId);
+        if (entry && action.after) {
+          entry.title = action.after.title;
+          entry.content = action.after.content;
+          entry.updatedAt = nowISO();
+          state.currentId = entry.id;
+        }
+      }
+
+      if (action.action === 'delete') {
+        state.entries = state.entries.filter(e => e.id !== action.entryId);
+        state.currentId = state.entries[0]?.id || null;
+      }
+
+      if (action.action === 'duplicate') {
+        const src = state.entries.find(e => e.id === action.sourceId);
+        if (src) {
+          const copy = createEntry(`${src.title} — копия`, src.content);
+          state.entries.unshift(copy);
+          state.currentId = copy.id;
+        }
+      }
+
+      state.history.push(action);
+      render();
+      if (state.currentId) selectEntry(state.currentId);
+      scheduleSave();
+    }
+
+    function renderEntries() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.entries.filter(e => {
+        if (!q) return true;
+        return e.title.toLowerCase().includes(q) || e.content.toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        els.entriesList.innerHTML = `<div class="empty">Ничего не найдено</div>`;
+        return;
+      }
+
+      els.entriesList.innerHTML = filtered.map(entry => `
+        <div class="entry ${entry.id === state.currentId ? 'active' : ''}" data-id="${entry.id}">
+          <p class="entry-title">${highlight(entry.title, state.search)}</p>
+          <div class="entry-meta">
+            <span>${formatDate(entry.updatedAt)}</span>
+          </div>
+          <div style="margin-top:8px;color:var(--muted);font-size:.9rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            ${highlight((entry.content || '').slice(0, 90) || 'Пустая запись', state.search)}
+          </div>
+        </div>
+      `).join('');
+
+      els.entriesList.querySelectorAll('.entry').forEach(el => {
+        el.addEventListener('click', () => selectEntry(el.dataset.id));
+      });
+    }
+
+    function renderHistory() {
+      if (!state.history.length) {
+        els.historyList.innerHTML = `<div class="empty">Пока нет действий</div>`;
+        return;
+      }
+      const recent = state.history.slice(-8).reverse();
+      els.historyList.innerHTML = recent.map(item => `
+        <div class="history-item">
+          <strong>${actionLabel(item.action)}</strong> — ${escapeHtml(item.title || 'Без названия')}
+          <small>${formatDate(item.ts)}</small>
+        </div>
+      `).join('');
+    }
+
+    function actionLabel(action) {
+      const map = {
+        create: 'Создание',
+        update: 'Редактирование',
+        delete: 'Удаление',
+        duplicate: 'Дублирование'
+      };
+      return map[action] || action;
+    }
+
+    function renderTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      els.themeLight.classList.toggle('active', state.theme === 'light');
+      els.themeDark.classList.toggle('active', state.theme === 'dark');
+    }
+
+    function render() {
+      renderTheme();
+      renderEntries();
+      renderHistory();
+      els.undoBtn.disabled = !state.history.length;
+      els.redoBtn.disabled = !state.redoStack.length;
+      els.undoBtn.style.opacity = state.history.length ? '1' : '.5';
+      els.redoBtn.style.opacity = state.redoStack.length ? '1' : '.5';
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      renderTheme();
+      save();
+    }
+
+    els.newEntry.addEventListener('click', addEntry);
+    els.deleteBtn.addEventListener('click', deleteCurrentEntry);
+    els.duplicateBtn.addEventListener('click', duplicateCurrentEntry);
+    els.undoBtn.addEventListener('click', undo);
+    els.redoBtn.addEventListener('click', redo);
+    els.themeLight.addEventListener('click', () => setTheme('light'));
+    els.themeDark.addEventListener('click', () => setTheme('dark'));
+
+    els.search.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderEntries();
+    });
+
+    els.title.addEventListener('input', () => {
+      updateCurrentEntry();
+      els.saveStatus.textContent = 'Изменения...';
+      scheduleSave();
+    });
+
+    els.content.addEventListener('input', () => {
+      updateCurrentEntry();
+      els.saveStatus.textContent = 'Изменения...';
+      scheduleSave();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const isMac = navigator.platform.toUpperCase().includes('MAC');
+      const mod = isMac ? e.metaKey : e.ctrlKey;
+
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        updateCurrentEntry();
+        save();
+      }
+
+      if (mod && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        els.search.focus();
+      }
+
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      }
+
+      if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
+        e.preventDefault();
+        redo();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (state.dirty) updateCurrentEntry();
+      save();
+    });
+
+    load();
+    render();
+    if (state.currentId) selectEntry(state.currentId);
+    else render();
+  </script>
+</body>
+</html>
